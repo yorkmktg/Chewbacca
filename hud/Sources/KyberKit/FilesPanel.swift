@@ -376,7 +376,7 @@ public final class FilesController {
         let directory = state[side].directory
         let hidden = showHidden
         let icons = loadIcons
-        let fm = fileManager
+        nonisolated(unsafe) let fm = fileManager
         let ticket = (generation[side] ?? 0) + 1
         generation[side] = ticket
         state[side].loading = true
@@ -423,7 +423,7 @@ public final class FilesController {
     func transfer(moving: Bool) {
         guard let item = state.activePane.selection else { return }
         let target = state.inactivePane.directory
-        let fm = fileManager
+        nonisolated(unsafe) let fm = fileManager
         let verb = moving ? "Moved" : "Copied"
         busy = true
         say("\(moving ? "Moving" : "Copying") \(item.name)…", .neutral)
