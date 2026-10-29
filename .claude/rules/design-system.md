@@ -134,6 +134,11 @@ px-4 py-2 rounded-lg transition-all duration-200 cursor-pointer
 - Slides down and becomes visible after scrolling past ~80px
 - Hides again when the user scrolls within ~200px of the bottom of the page
 - Smooth `transition: transform 0.3s ease, opacity 0.3s ease`
+- Hidden means `visibility: hidden` too, switched after the slide finishes.
+  Opacity and transform alone leave every link in the hidden bar in the Tab
+  order: on 2026-10-29 a review of the tylersfilms site found the first Tab
+  stop on mobile was an off-screen hamburger, and Enter opened a menu from a
+  control nobody could see.
 
 **Logic (useScrollNav hook, copy this pattern every time):**
 
@@ -170,7 +175,8 @@ const visible = useScrollNav();
   style={{
     transform: visible ? "translateY(0)" : "translateY(-100%)",
     opacity: visible ? 1 : 0,
-    transition: "transform 0.3s ease, opacity 0.3s ease",
+    visibility: visible ? "visible" : "hidden",
+    transition: `transform 0.3s ease, opacity 0.3s ease, visibility 0s linear ${visible ? "0s" : "0.3s"}`,
   }}
 >
 ```
@@ -182,7 +188,7 @@ const visible = useScrollNav();
 ```html
 <nav
   id="navbar"
-  style="position:fixed;top:0;left:0;right:0;z-index:50;backdrop-filter:blur(12px);background:rgba(10,10,10,0.85);border-bottom:1px solid rgba(255,255,255,0.08);transform:translateY(-100%);opacity:0;transition:transform 0.3s ease,opacity 0.3s ease;"
+  style="position:fixed;top:0;left:0;right:0;z-index:50;backdrop-filter:blur(12px);background:rgba(10,10,10,0.85);border-bottom:1px solid rgba(255,255,255,0.08);transform:translateY(-100%);opacity:0;visibility:hidden;transition:transform 0.3s ease,opacity 0.3s ease,visibility 0s linear 0.3s;"
 >
   <!-- nav content -->
 </nav>
@@ -199,6 +205,8 @@ const visible = useScrollNav();
         var visible = scrollY > 80 && !nearBottom;
         nav.style.transform = visible ? "translateY(0)" : "translateY(-100%)";
         nav.style.opacity = visible ? "1" : "0";
+        nav.style.visibility = visible ? "visible" : "hidden";
+        nav.style.transitionDelay = visible ? "0s" : "0s, 0s, 0.3s";
       },
       { passive: true },
     );
