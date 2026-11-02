@@ -323,6 +323,26 @@ whileTap={{ scale: 0.98 }}
 ---
 
 
+## VIDEO ON PAGES: ENCODE FOR THE SCREEN IT FILLS
+
+On 2026-10-29 a wedding site's hero reel shipped at 1600 wide and about
+3 Mbps, with a 960-wide phone file. The user's verdict: "the video at the
+beginning still looks super low quality". On a 2x laptop it was stretched
+almost double and starved for bitrate on foliage and grain; on a phone,
+`object-fit: cover` showed only a ~250px-wide slice of the 960 file,
+stretched ~4.5x. Measured fix that landed:
+
+- Full-bleed hero on wide screens: 2560 wide, H.264 CRF ~20, maxrate ~11M.
+- Tall screens: a separate 1080x1920 file cropped from the high-res source
+  (`crop=ih*9/16:ih`), chosen with `matchMedia("(max-aspect-ratio: 1/1)")`.
+  Never let `cover` crop a landscape file on a phone.
+- Open on a sharp shot. A backlit, flared shot reads as low quality first
+  even at full bitrate.
+- With reduced motion, set only the poster; don't give the video a src.
+- Before cutting a clip from a contact sheet, check the window at 0.5s steps.
+  1.5s sampling missed a black flash and a fade, and two clips shipped with
+  black frames before the dense check caught them.
+
 ## IMAGES: ALWAYS INCLUDE ON PERSONAL SITES
 
 **Every tribute page, person page, or profile site must include real photos of the actual person.**
