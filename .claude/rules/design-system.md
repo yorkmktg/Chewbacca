@@ -339,6 +339,11 @@ stretched ~4.5x. Measured fix that landed:
 - Open on a sharp shot. A backlit, flared shot reads as low quality first
   even at full bitrate.
 - With reduced motion, set only the poster; don't give the video a src.
+- Don't dissolve between shots that frame the same person in the same spot.
+  On 2026-11-02 a 0.3s crossfade montage of one centred skater read as
+  "edited weird together and glitchy": every dissolve showed two of him. For
+  a portrait loop, play one untouched stretch of the filmmaker's own edit
+  and let the loop restart on one of their cuts.
 - Before cutting a clip from a contact sheet, check the window at 0.5s steps.
   1.5s sampling missed a black flash and a fade, and two clips shipped with
   black frames before the dense check caught them.
