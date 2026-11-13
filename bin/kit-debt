@@ -18,7 +18,7 @@ kit learned nothing, it says so before anyone calls the session finished.
 It cannot know whether a lesson is worth keeping. It only knows the shape that
 has been wrong every time: hours of work somewhere else, nothing here.
 """
-import argparse, json, os, pathlib, subprocess, sys, time
+import argparse, json, os, pathlib, re, subprocess, sys, time
 
 # The kit checkout, NOT this script's parent. Installed at ~/.local/bin/kit-debt,
 # parent.parent was ~/.local, whose git toplevel is $HOME, so `git log` ran in the
@@ -77,10 +77,36 @@ def kit_commits(hours):
 
 # What Caleb types when the work is wrong. Counted from his own messages in
 # this session's transcript, never from the assistant's.
-CORRECTIONS = ("lame", "bruh", "bro ", "wtf", "ugly", "slop", "wrong", "abrupt",
+CORRECTIONS = ("lame", "bruh", "wtf", "ugly", "slop", "wrong", "abrupt",
                "chopped", "low aura", "cooked", "should never have to",
                "i told you", "again?", "not what i", "nowhere near", "boring",
                "do not use", "don't use", "stop ")
+# "bro" as a word: "bro " missed "chill out, bro." on 2026-11-11.
+CORRECTION_WORDS = re.compile(r"\bbro\b")
+# Text he pasted is someone else's words, not his correction.
+PASTED = re.compile(r"<pasted_content\b[^>]*>.*?</pasted_content[^>]*>", re.S)
+
+def typed_by_him(ev):
+    """His own words: a prompt he typed, or a message he sent mid-turn.
+
+    2026-11-12: the check counted 3 corrections in a session with none. They
+    were his pasted chat record and two skill bodies, which the harness logs
+    as user messages marked isMeta. Hook feedback and the compaction summary
+    are marked the same way. His mid-turn message ("chill out, bro") is
+    logged only as a queue operation, so it was never counted at all.
+    """
+    if ev.get("type") == "queue-operation":
+        # Background-task and subagent notices queue the same way; they open
+        # with a tag (<task-notification>, <agent-message>). His text doesn't,
+        # apart from a paste.
+        text = str(ev.get("content", "")).lstrip()
+        if text.startswith("<") and not text.startswith("<pasted_content"):
+            return False
+        return ev.get("operation") == "remove" and ev.get("reason") == "absorbed_mid_turn"
+    if ev.get("type") != "user":
+        return False
+    return not (ev.get("isMeta") or ev.get("isCompactSummary")
+                or ev.get("isVisibleInTranscriptOnly"))
 
 def corrections(transcript):
     """How many of the user's own messages in this session read as a correction."""
@@ -91,19 +117,23 @@ def corrections(transcript):
                 ev = json.loads(line)
             except ValueError:
                 continue
-            if ev.get("type") != "user":
+            if not typed_by_him(ev):
                 continue
-            msg = ev.get("message", {})
-            content = msg.get("content", msg) if isinstance(msg, dict) else msg
-            if isinstance(content, list):
-                text = " ".join(c.get("text", "") for c in content
-                                if isinstance(c, dict) and c.get("type") == "text")
+            if ev.get("type") == "queue-operation":
+                text = str(ev.get("content", ""))
             else:
-                text = str(content)
+                msg = ev.get("message", {})
+                content = msg.get("content", msg) if isinstance(msg, dict) else msg
+                if isinstance(content, list):
+                    text = " ".join(c.get("text", "") for c in content
+                                    if isinstance(c, dict) and c.get("type") == "text")
+                else:
+                    text = str(content)
+            text = PASTED.sub(" ", text)
             if "<system-reminder>" in text or "tool_result" in text:
                 continue
             low = text.lower()
-            if any(w in low for w in CORRECTIONS):
+            if any(w in low for w in CORRECTIONS) or CORRECTION_WORDS.search(low):
                 n += 1
     except OSError:
         return 0

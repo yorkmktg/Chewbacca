@@ -58,6 +58,19 @@ assert kd.main() == 0, "should clear once this session wrote a skill"
 t.write_text(json.dumps({"type": "user", "message": {"content": "make it blue"}}))
 kd.session_taught = lambda s: False
 assert kd.main() == 0, "a session with no corrections owes nothing on that count"
+# 2026-11-12: skill bodies, hook feedback, the compaction summary and pasted
+# text are not his corrections; a mid-turn "chill out, bro." is.
+t.write_text("\n".join(json.dumps(e) for e in [
+    {"type": "user", "isMeta": True, "message": {"content": [{"type": "text", "text": "Base directory for this skill: x. Never stop early, bro ."}]}},
+    {"type": "user", "isMeta": True, "message": {"content": "Stop hook feedback: Caleb corrected this session"}},
+    {"type": "user", "isCompactSummary": True, "message": {"content": "he said that was wrong"}},
+    {"type": "user", "message": {"content": "<pasted_content id=\"a1\">this went wrong, bro </pasted_content id=\"a1\">\nsimplify this"}},
+    {"type": "queue-operation", "operation": "enqueue", "content": "chill out, bro. lock in"},
+    {"type": "queue-operation", "operation": "remove", "reason": "absorbed_mid_turn", "content": "chill out, bro. lock in"},
+    {"type": "queue-operation", "operation": "remove", "reason": "absorbed_mid_turn", "content": "<task-notification>build went wrong, stop </task-notification>"},
+    {"type": "queue-operation", "operation": "remove", "reason": "absorbed_mid_turn", "content": "<pasted_content id=\"b2\">tool_result log</pasted_content id=\"b2\"> thats wrong"},
+]))
+assert kd.corrections(str(t)) == 2, kd.corrections(str(t))
 print("LOGIC_OK")
 PY
 if [ $? -eq 0 ]; then ok "fires when owed, quiet when clear"; else no "logic wrong"; fi

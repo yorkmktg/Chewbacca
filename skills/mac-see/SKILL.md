@@ -43,6 +43,17 @@ Sets `AXManualAccessibility` on the app element, waits ~400ms for the tree to
 populate, re-reads. The wait is not optional; an immediate re-read still looks empty
 and people conclude the fix does not work.
 
+## Never scroll a window he is using to read more of it
+
+Long chat and feed views load only what's near the viewport, so the rest of a
+conversation isn't in the tree. Scrolling to load it moves his view while he
+works. On 2026-11-11, reading his Claude app chat, a session scrolled it up
+several times, and he said "chill out, bro. I'm just making the entire chat
+copyable lock in". He pasted the whole chat a minute later.
+
+Read what's already loaded. If you need more, ask him for it in one line, or ask
+before you scroll. Reading a background window is fine. Driving it isn't.
+
 ## Screenshot: only when the tree genuinely cannot see it
 
 ```bash
@@ -54,7 +65,7 @@ Legitimate reasons to be here:
 
 - Canvas rendering: games, Figma, Sketch, video editors, DAW timelines
 - Images and video content
-- The user asked what something *looks* like
+- The user asked what something _looks_ like
 - The tree came back empty **and** `--force-ax` did not fix it
 
 Not legitimate: "it seemed easier," or a layer-3 call failed once.
